@@ -3,6 +3,7 @@ env/
 __pycache__/
 *.pyc
 *.so
+.vscode/
 
 # Jupyter
 .ipynb_checkpoints/

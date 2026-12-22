@@ -39,6 +39,15 @@ def denoise(noisy_latent, latent_timestep, timestep_schedule, noise_prediction_m
 
         beta_prod_t = 1 - alpha_prod_t
 
+        # 1. compute sigma_t of formula (12) from https://arxiv.org/pdf/2010.02502.pdf
+        sigma_t = (
+            (1 - alpha_prod_t_prev) / (1 - alpha_prod_t) * (1 - alpha_prod_t / alpha_prod_t_prev)
+        ) ** 0.5
+
+        # 2. compute random noise of formula (12) from https://arxiv.org/pdf/2010.02502.pdf
+        noise = torch.randn_like(latent) if prev_timestep > 0 else torch.zeros_like(latent)
+        random_noise = sigma_t * noise
+
         # 3. compute predicted original sample from predicted noise also called
         # "predicted x_0" of formula (12) from https://arxiv.org/pdf/2010.02502.pdf
         sample = latent
@@ -48,12 +57,12 @@ def denoise(noisy_latent, latent_timestep, timestep_schedule, noise_prediction_m
         ) / alpha_prod_t ** (0.5)
         pred_epsilon = model_output
 
-        # 6. compute "direction pointing to x_t" of formula (12) from https://arxiv.org/pdf/2010.02502.pdf
-        pred_sample_direction = (1 - alpha_prod_t_prev) ** (0.5) * pred_epsilon
+        # 6. compute "direction pointing to x_t with signma_t" of formula (12) from https://arxiv.org/pdf/2010.02502.pdf
+        pred_sample_direction = (1 - alpha_prod_t_prev - sigma_t ** 2) ** (0.5) * pred_epsilon
 
-        # 7. compute x_t without "random noise" of formula (12) from https://arxiv.org/pdf/2010.02502.pdf
+        # 7. compute x_t with "random noise" of formula (12) from https://arxiv.org/pdf/2010.02502.pdf
         latent = (
-            alpha_prod_t_prev ** (0.5) * pred_original_sample + pred_sample_direction
+            alpha_prod_t_prev ** (0.5) * pred_original_sample + pred_sample_direction + random_noise
         )
 
         current_timestep = prev_timestep

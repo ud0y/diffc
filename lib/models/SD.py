@@ -49,9 +49,32 @@ class SDModel(LatentNoisePredictionModel, ABC):
         self.image_height = None
 
     def get_timestep_snr(self, timestep):
-        if timestep == 0:
+        t = float(timestep)
+
+        if t == 0:
             return torch.inf
-        return self.snr_values[timestep - 1]
+
+        if not 1 <= t <= len(self.snr_values):
+            raise ValueError("Invalid timestep")
+
+        # Preserving original integer timestep behavior
+        if t.is_integer():
+            return self.snr_values[int(t) - 1]
+
+        # Fractional timestep using log-SNR interpolation
+        lower = int(t)
+        upper = lower + 1
+        weight = t - lower
+
+        snr_lower = self.snr_values[lower - 1]
+        snr_upper = self.snr_values[upper - 1]
+
+        log_snr = (
+            (1 - weight) * torch.log(snr_lower)
+            + weight * torch.log(snr_upper)
+        )
+
+        return torch.exp(log_snr)
 
     def image_to_latent(self, img_pt):
         """
