@@ -19,3 +19,6 @@ __pycache__/
 # Results and tests
 results/
 test_run.sh
+# HPC job logs
+*.out
+*.err
